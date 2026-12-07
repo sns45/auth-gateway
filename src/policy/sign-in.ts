@@ -19,6 +19,11 @@ export type SignInPolicy = 'allowed-domains' | 'any-verified-email';
 
 const EMAIL = /^[^\s@]+@[^\s@]+$/;
 
+/** True for unset or one of the two policies; anything else admits no one. */
+export function isKnownSignInPolicy(policy: string | undefined): boolean {
+  return policy === undefined || policy === 'allowed-domains' || policy === 'any-verified-email';
+}
+
 export function authorizeSignInEmail(
   user: unknown,
   policy: string | undefined,

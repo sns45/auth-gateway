@@ -2,7 +2,7 @@ import { betterAuth } from 'better-auth';
 import { openAPI } from 'better-auth/plugins';
 import type { CloudflareEnv } from '@/types/auth';
 import { resolveAuthConfig, type AuthConfig } from '@/config/auth';
-import { authorizeSignInEmail } from '@/policy/sign-in';
+import { authorizeSignInEmail, isKnownSignInPolicy } from '@/policy/sign-in';
 import { agentLogin, agentLoginConfig } from '@/agent-login';
 import { AGENT_SESSION_MARKER } from '@/agent-session-marker';
 import { betterAuthLogger, diagLog, instrumentD1, pseudonym, type Diagnostics } from '@/observability/diagnostics';
@@ -58,6 +58,10 @@ export function createAuth(env: CloudflareEnv, config: AuthConfig = resolveAuthC
     user: {
       validateUserInfo: async ({ user, source }) => {
         if (source.method !== 'oauth' || source.oauth?.providerId !== 'google') return;
+        if (!isKnownSignInPolicy(env.AUTH_SIGNIN_POLICY)) {
+          // Fails closed on purpose; say why, since every sign in is refused.
+          console.warn(`[SIGNIN] AUTH_SIGNIN_POLICY=${JSON.stringify(env.AUTH_SIGNIN_POLICY)} is not 'allowed-domains' or 'any-verified-email'; refusing every sign in`);
+        }
         const allowed = authorizeSignInEmail(user, env.AUTH_SIGNIN_POLICY, env.AUTH_ALLOWED_DOMAINS);
         if (diag) await noteOAuthUser(env, diag, user, allowed);
         if (allowed) return;

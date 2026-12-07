@@ -43,6 +43,16 @@ function readSession(cookie = '', path = 'administrator-session') {
 }
 
 describe('administrator session', () => {
+  test('open sign in never grants administrator access', async () => {
+    env.AUTH_SIGNIN_POLICY = 'any-verified-email';
+    env.AUTH_ALLOWED_DOMAINS = undefined;
+    const cookie = await sessionCookie('visitor@gmail.com');
+    const ordinary = await readSession(cookie, 'get-session');
+    expect(ordinary.status).toBe(200);
+    expect((await ordinary.json() as any).user.email).toBe('visitor@gmail.com');
+    expect((await readSession(cookie)).status).toBe(403);
+  });
+
   test.each(['person@prcpnt.com', 'person@lattiq.com'])('permits the verified administrator %s with the ordinary session shape', async email => {
     const cookie = await sessionCookie(email);
     const ordinary = await readSession(cookie, 'get-session');

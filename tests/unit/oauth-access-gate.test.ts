@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createAuth } from '@/auth';
 import { createSqliteD1 } from '../helpers/sqlite-d1';
@@ -60,5 +60,52 @@ describe('OAuth account access gate', () => {
   test('unverified provider identity is denied by the same policy', async () => {
     expect(await validate('person@prcpnt.com', false)).toMatchObject({ error: 'access_denied' });
     expect(counts()).toEqual({ users: 0, sessions: 0 });
+  });
+});
+
+describe('open sign in policy (AUTH_SIGNIN_POLICY=any-verified-email)', () => {
+  beforeEach(() => {
+    env.AUTH_SIGNIN_POLICY = 'any-verified-email';
+    env.AUTH_ALLOWED_DOMAINS = undefined;
+  });
+
+  test.each(['visitor@gmail.com', 'person@prcpnt.com', 'someone@example.org'])('admits verified %s with no domain list', async email => {
+    expect(await validate(email)).toBeUndefined();
+    expect(counts()).toEqual({ users: 0, sessions: 0 });
+  });
+
+  test('still denies an unverified provider identity', async () => {
+    expect(await validate('visitor@gmail.com', false)).toMatchObject({ error: 'access_denied' });
+  });
+
+  test.each(['any', 'ANY-VERIFIED-EMAIL', 'any-verified-email ', 'open', ''])('an unknown policy value %j denies everyone', async policy => {
+    env.AUTH_SIGNIN_POLICY = policy;
+    env.AUTH_ALLOWED_DOMAINS = 'prcpnt.com';
+    expect(await validate('person@prcpnt.com')).toMatchObject({ error: 'access_denied' });
+  });
+
+  test('the explicit default keeps the domain list behaviour', async () => {
+    env.AUTH_SIGNIN_POLICY = 'allowed-domains';
+    env.AUTH_ALLOWED_DOMAINS = policy;
+    expect(await validate('person@prcpnt.com')).toBeUndefined();
+    expect(await validate('visitor@gmail.com')).toMatchObject({ error: 'access_denied' });
+  });
+});
+
+describe('unknown sign in policy diagnostics', () => {
+  test.each(['', 'any', 'any-verified-email '])('warns once per refusal for %j', async value => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    env.AUTH_SIGNIN_POLICY = value;
+    expect(await validate('person@prcpnt.com')).toMatchObject({ error: 'access_denied' });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('[SIGNIN] AUTH_SIGNIN_POLICY='));
+    warn.mockRestore();
+  });
+
+  test.each([undefined, 'allowed-domains', 'any-verified-email'])('stays quiet for %j', async value => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    env.AUTH_SIGNIN_POLICY = value;
+    await validate('person@prcpnt.com');
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

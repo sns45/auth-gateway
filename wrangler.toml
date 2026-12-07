@@ -14,11 +14,12 @@ database_id = ""
 
 migrations_dir = "migrations"
 
-# No Durable Object is declared here, and none should be added. A Durable
-# Object requires Workers Paid, and this gateway runs on the free plan. Live
-# session sync used to be one per user, pushing an invalidation to that user's
-# open tabs; clients re-read get-session on a timer instead. D1 remains the
-# authority, so revocation is still immediate for anything that asks.
+# No Durable Object is declared here. Live session sync used to be one per
+# user, pushing an invalidation to that user's open tabs; clients now re-read
+# get-session on a timer instead, which needs no extra binding to provision.
+# (SQLite backed Durable Objects do run on Workers Free; cost was not the
+# reason.) D1 remains the authority, so revocation is still immediate for
+# anything that asks.
 
 # KV: rate limit counters only. Not sessions - KV's eventual consistency is
 # incompatible with immediate revocation. OAuth state is Better Auth's now.

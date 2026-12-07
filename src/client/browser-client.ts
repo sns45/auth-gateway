@@ -18,8 +18,9 @@
  *                     waiting for the next tick
  *
  * This used to hold a WebSocket to a per user Durable Object, which pushed the
- * same invalidation in under a second. Durable Objects require Workers Paid,
- * and the gateway runs on the free plan, so the push became a pull. What did
+ * same invalidation in under a second. It became a pull so the gateway needs no
+ * binding beyond D1 and KV. (SQLite backed Durable Objects do run on Workers
+ * Free; cost was not the reason.) What did
  * not change is that no session state ever crosses the wire: every path ends
  * in the same place, refetch get-session and trust the answer, so a sign out on
  * one device still cannot sign the others out.

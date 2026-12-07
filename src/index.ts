@@ -107,18 +107,20 @@ app.use('*', createEnhancedCORSMiddleware());
 /**
  * Apply rate limiting (except for health checks)
  */
-// Scoped to the routed surfaces ('/api/*' also covers '/api/auth/*') rather
-// than every path. Each rate limit check costs a KV write, so mounting this on
-// '*' meant unrouted paths paid for a write before the router could 404 them.
-// In practice those are almost entirely vulnerability scans (/.env, /@fs/...,
-// /.git/config), which is enough on its own to exhaust the daily KV write quota
-// and, once exhausted, to take real logins down with it.
+// Scoped to '/api/auth/*', the only API surface this worker routes. Each rate
+// limit check costs two KV writes and runs before the router, so any wider
+// mount bills those writes to requests that are about to 404. Unrouted traffic
+// is almost entirely vulnerability scanning: '*' let /.env and /@fs/... probes
+// exhaust the free tier's 1,000 daily KV writes (Aug 2026), and '/api/*' let
+// web app kit probes such as /api/user/ismustmobile and /api/getWebSiteConfig
+// do the same (Dec 2026). The limiter fails open, so an exhausted quota turns
+// brute force protection off until the daily reset rather than refusing logins.
 const rateLimit = createRateLimitMiddleware({
   // Session probes are read-only, fired on every page view by frontends,
   // and each rate limit check costs KV reads/writes; exempt them.
-  skipPaths: ['/health', '/metrics', '/api/auth/get-session', '/api/auth/administrator-session', '/auth/get-session'],
+  skipPaths: ['/health', '/metrics', '/api/auth/get-session', '/api/auth/administrator-session'],
 });
-app.use('/api/*', rateLimit);
+app.use('/api/auth/*', rateLimit);
 
 /**
  * Mount route handlers

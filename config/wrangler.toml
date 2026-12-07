@@ -19,11 +19,23 @@ database_id = "32ee5de4-75b2-4b6f-9a78-f012b538cb7a"
 
 migrations_dir = "../migrations"
 
-# No Durable Object is declared here, and none should be added. A Durable
-# Object requires Workers Paid, and this deployment runs on the free plan. Live
-# session sync used to be one per user, pushing an invalidation to that user's
-# open tabs; clients re-read get-session on a timer instead. D1 remains the
-# authority, so revocation is still immediate for anything that asks.
+# No Durable Object binding is declared here. Live session sync used to be one
+# SessionHub object per user, pushing an invalidation to that user's open tabs;
+# clients now re-read get-session on a timer instead. D1 remains the authority,
+# so revocation is still immediate for anything that asks.
+#
+# The production worker was deployed with SessionHub under migration v1, and
+# Cloudflare refuses a new version that stops exporting a class existing objects
+# depend on. These migrations record that history and delete the class (and its
+# stored state) on the next deploy. Keep v1 so wrangler can find the last tag it
+# applied; never reuse either tag.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SessionHub"]
+
+[[migrations]]
+tag = "v2"
+deleted_classes = ["SessionHub"]
 
 # KV: rate limit counters only. Not sessions - KV's eventual consistency is
 # incompatible with immediate revocation. OAuth state is Better Auth's now.

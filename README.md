@@ -125,6 +125,12 @@ as `hono-auth-gateway/administrator-policy` for platform consumers to import fro
 a pinned gateway revision. Both edge and gateway use that same function. There
 are no role tables, extra session claims, or authorization caches.
 
+Sign in is decided separately by `authorizeSignInEmail` (`src/policy/sign-in.ts`).
+With the default `AUTH_SIGNIN_POLICY=allowed-domains`, only administrators can
+sign in at all. A public deployment that lets any visitor sign in sets
+`AUTH_SIGNIN_POLICY=any-verified-email`; those accounts get ordinary sessions
+and `administrator-session` still answers 403 for them.
+
 The administrator endpoint returns the same session and user shape as
 `get-session`, with `Cache-Control: private, no-store`. Missing, invalid, or
 revoked sessions return 401. Unverified or outside accounts, missing policy,
@@ -197,7 +203,8 @@ Variables in `config/wrangler.toml`:
 |---|---|
 | `OAUTH_BASE_URL` | the gateway's own origin; OAuth callbacks are built from it |
 | `ALLOWED_ORIGINS` | comma separated origins allowed to call with credentials |
-| `AUTH_ALLOWED_DOMAINS` | optional exact domains for administrator access; used only by `administrator-session` |
+| `AUTH_ALLOWED_DOMAINS` | optional exact domains for administrator access (`administrator-session`); under the default sign in policy it also decides who may sign in, and empty admits no one |
+| `AUTH_SIGNIN_POLICY` | optional; `allowed-domains` (default) admits only verified emails in `AUTH_ALLOWED_DOMAINS`, `any-verified-email` admits any provider verified email; any other value admits no one. Never grants administrator access |
 | `FRONTEND_URL` | default post sign in destination |
 | `GOOGLE_CLIENT_ID` | public by design, it appears in every OAuth redirect |
 | `COOKIE_DOMAIN` | optional explicit domain matching the base host or its parent; omit for a cookie restricted to the base host |

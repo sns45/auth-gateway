@@ -2,7 +2,7 @@ import { betterAuth } from 'better-auth';
 import { openAPI } from 'better-auth/plugins';
 import type { CloudflareEnv } from '@/types/auth';
 import { resolveAuthConfig, type AuthConfig } from '@/config/auth';
-import { authorizeAdministratorEmail } from '@/policy/administrator';
+import { authorizeSignInEmail } from '@/policy/sign-in';
 import { agentLogin, agentLoginConfig } from '@/agent-login';
 import { AGENT_SESSION_MARKER } from '@/agent-session-marker';
 import { betterAuthLogger, diagLog, instrumentD1, pseudonym, type Diagnostics } from '@/observability/diagnostics';
@@ -58,7 +58,7 @@ export function createAuth(env: CloudflareEnv, config: AuthConfig = resolveAuthC
     user: {
       validateUserInfo: async ({ user, source }) => {
         if (source.method !== 'oauth' || source.oauth?.providerId !== 'google') return;
-        const allowed = authorizeAdministratorEmail(user, env.AUTH_ALLOWED_DOMAINS) !== null;
+        const allowed = authorizeSignInEmail(user, env.AUTH_SIGNIN_POLICY, env.AUTH_ALLOWED_DOMAINS);
         if (diag) await noteOAuthUser(env, diag, user, allowed);
         if (allowed) return;
         return { error: 'access_denied', errorDescription: ACCESS_DENIED };

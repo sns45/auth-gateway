@@ -85,8 +85,12 @@ export interface CloudflareEnv {
   NODE_ENV: 'production' | 'staging' | 'development';
   PORT?: string | number;
   ALLOWED_ORIGINS: string;
-  // Optional product administrator policy; generic authentication does not use it.
+  // Exact email domains that are administrators. Under the default sign in
+  // policy it also decides who may sign in at all.
   AUTH_ALLOWED_DOMAINS?: string;
+  // Who may sign in: 'allowed-domains' (default) or 'any-verified-email'.
+  // See src/policy/sign-in.ts. Never affects administrator access.
+  AUTH_SIGNIN_POLICY?: string;
   FRONTEND_URL?: string;
   GOOGLE_CLIENT_ID?: string;
   LOG_LEVEL: 'debug' | 'info' | 'warn' | 'error';

@@ -58,6 +58,10 @@ FRONTEND_URL = "https://in8.sh"
 # by the gateway itself. Without this, Better Auth falls back to the baseURL
 # host (auth.in8.sh), and in8.sh never receives the cookie on its own requests.
 COOKIE_DOMAIN = ".in8.sh"
+# in8.sh lets any visitor sign in with Google to leave feedback on a case
+# study, so sign in is open to any provider verified email. AUTH_ALLOWED_DOMAINS
+# is deliberately unset: this deployment has no administrators.
+AUTH_SIGNIN_POLICY = "any-verified-email"
 
 # Custom domain route on the in8.sh zone
 [[routes]]
